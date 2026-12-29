@@ -66,7 +66,8 @@ dialog button { border:1px solid var(--borde); background:var(--superficie); col
 #acceso form { display:flex; flex-direction:column; gap:12px; width:100%; max-width:340px; }
 #acceso input { flex:none; width:100%; padding:12px; font:inherit; color:var(--texto); background:var(--superficie); border:1px solid var(--borde); border-radius:var(--radio); }
 #acceso button, #salir { padding:11px; font:inherit; cursor:pointer; color:var(--texto); background:var(--superficie); border:1px solid var(--borde); border-radius:var(--radio); }
-#salir { margin-top:16px; width:100%; }
+#salir, #exportar { margin-top:16px; width:100%; }
+#exportar { padding:11px; font:inherit; cursor:pointer; color:var(--texto); background:var(--superficie); border:1px solid var(--borde); border-radius:var(--radio); }
 .movil { display:none; }
 @media (pointer:coarse) { main button.movil { display:inline-block; } }
 #abrir-menu { position:fixed; top:10px; left:10px; z-index:6; font-size:1.3rem; padding:6px 12px; border:1px solid var(--borde); border-radius:var(--radio); background:var(--superficie); color:var(--texto); }
@@ -89,6 +90,17 @@ dialog button { border:1px solid var(--borde); background:var(--superficie); col
   .semana { gap:4px; justify-content:center; }
   dialog { width:94vw; padding:14px; }
 }
+#vista-hoy { max-width:1100px; }
+.columnas { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:16px; }
+.columnas > div { min-width:0; }
+.columnas h2 { margin-top:12px; font-size:1.05rem; }
+#vista-hoy .columnas li, #h-lista li { display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--superficie); border:1px solid var(--borde); border-radius:var(--radio); padding:10px 14px; margin-bottom:8px; }
+.columnas .texto, #h-lista .texto { flex:1 1 140px; }
+.alta { display:flex; flex-direction:column; gap:8px; margin:12px 0; }
+.alta input[type="text"] { flex:none; width:100%; }
+.alta select, input[type="date"] { padding:10px; font:inherit; color:var(--texto); background:var(--superficie); border:1px solid var(--borde); border-radius:var(--radio); }
+.alta .semana { margin:4px 0; flex-wrap:wrap; }
+@media (max-width:700px) { .columnas { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
@@ -111,7 +123,7 @@ dialog button { border:1px solid var(--borde); background:var(--superficie); col
     </div>
     <div class="grupo">
       <button type="button" aria-expanded="true" aria-controls="g1">Bienestar<span class="flecha" aria-hidden="true">▾</span></button>
-      <div class="plegable" id="g1"><ul><li class="item">Hábitos</li><li class="item">Rutinas</li><li class="item">Renovación personal</li><li class="item">Salud y ciclo</li><li class="item">Ejercicio</li></ul></div>
+      <div class="plegable" id="g1"><ul><li class="item" data-vista="habitos" tabindex="0" role="link">Hábitos</li><li class="item">Rutinas</li><li class="item">Renovación personal</li><li class="item">Salud y ciclo</li><li class="item">Ejercicio</li></ul></div>
     </div>
     <div class="grupo">
       <button type="button" aria-expanded="true" aria-controls="g2">Vida<span class="flecha" aria-hidden="true">▾</span></button>
@@ -123,6 +135,7 @@ dialog button { border:1px solid var(--borde); background:var(--superficie); col
     </div>
     <div class="titulo">Tú</div>
     <ul><li class="item">Resúmenes y estadísticas</li><li class="item">Ajustes</li></ul>
+    <button type="button" id="exportar">Exportar respaldo</button>
     <small id="sync" role="status"></small>
     <button type="button" id="salir" hidden>Cerrar sesión</button>
   </nav>
@@ -137,7 +150,30 @@ dialog button { border:1px solid var(--borde); background:var(--superficie); col
       <p id="estado" role="status"></p>
       <ul id="lista"></ul>
     </section>
-    <section class="vista" id="vista-hoy" hidden><h1>Hoy</h1><ul></ul></section>
+    <section class="vista" id="vista-hoy" hidden><h1>Hoy</h1>
+      <div class="columnas">
+        <div><h2>Tareas</h2><ul></ul>
+          <h2>Obligaciones</h2>
+          <form id="o-form" class="alta">
+            <input id="o-nombre" type="text" placeholder="Nueva obligación" aria-label="Nueva obligación" required>
+            <select id="o-cat" aria-label="Categoría"><option>Cuidado personal</option><option>Ejercicio y movilidad</option><option>Habitación y patio</option><option>Hobbies y entretenimiento</option><option>Responsabilidades</option><option>Estudio y proyectos</option><option>Alimentación e hidratación</option></select>
+            <label>Fecha límite (opcional) <input id="o-fecha" type="date"></label>
+            <button>Agregar obligación</button>
+          </form>
+          <ul id="o-lista"></ul></div>
+        <div><h2>Hábitos de hoy</h2><ul id="h-hoy"></ul></div>
+      </div>
+    </section>
+    <section class="vista" id="vista-habitos" hidden><h1>Hábitos</h1>
+      <form id="h-form" class="alta">
+        <input id="h-nombre" type="text" placeholder="Nuevo hábito" aria-label="Nombre del hábito" required>
+        <select id="h-cat" aria-label="Categoría"><option>Cuidado personal</option><option>Ejercicio y movilidad</option><option>Habitación y patio</option><option>Hobbies y entretenimiento</option><option>Responsabilidades</option><option>Estudio y proyectos</option><option>Alimentación e hidratación</option></select>
+        <div class="semana" id="h-dias"><label><input type="checkbox" checked>Lun</label><label><input type="checkbox" checked>Mar</label><label><input type="checkbox" checked>Mié</label><label><input type="checkbox" checked>Jue</label><label><input type="checkbox" checked>Vie</label><label><input type="checkbox" checked>Sáb</label><label><input type="checkbox" checked>Dom</label></div>
+        <button id="h-guardar">Agregar hábito</button>
+        <p id="h-aviso" role="alert"></p>
+      </form>
+      <ul id="h-lista"></ul>
+    </section>
     <section class="vista" id="vista-semana" hidden><h1>Semana</h1><ul></ul></section>
   </main>
   <dialog id="dias" aria-labelledby="dias-titulo">
@@ -293,10 +329,11 @@ dialog button { border:1px solid var(--borde); background:var(--superficie); col
     div.className = "acciones"; div.append(...elementos);
     return div;
   }
+  function esTarea(t) { return !t.tipo || t.tipo === "tarea"; }
   function dibujar() {
     lista.textContent = "";
     // las fijadas van primero
-    [...tareas].sort((a, b) => b.fijada - a.fijada).forEach(function (t) {
+    tareas.filter(esTarea).sort((a, b) => b.fijada - a.fijada).forEach(function (t) {
       const li = document.createElement("li");
       if (t.fijada) li.className = "fijada";
       const check = document.createElement("input");
@@ -342,9 +379,9 @@ dialog button { border:1px solid var(--borde); background:var(--superficie); col
     });
     dibujarCuadro("hoy");
     dibujarCuadro("semana");
-    const hechas = tareas.filter(estaHecha).length;
+    const hechas = tareas.filter(esTarea).filter(estaHecha).length;
     document.getElementById("estado").textContent =
-      (tareas.length ? hechas + " de " + tareas.length + " hechas" : "Todavía no hay tareas.") +
+      (tareas.some(esTarea) ? hechas + " de " + tareas.filter(esTarea).length + " hechas" : "Todavía no hay tareas.") +
       (puedeGuardar ? "" : " (No se pueden guardar en este visor.)");
   }
   document.getElementById("form").onsubmit = function (e) {
@@ -409,11 +446,11 @@ dialog button { border:1px solid var(--borde); background:var(--superficie); col
 
     // tarea de la app <-> fila de la base de datos
     function aFila(t) {
-      return { id: t.id, tipo: "tarea", titulo: t.texto, fijada: !!t.fijada, hecha: !!t.hecha,
+      return { ...(t.tipo && t.tipo !== "tarea" ? { categoria: t.categoria, fecha_limite: t.limite || null } : {}), id: t.id, tipo: t.tipo || "tarea", titulo: t.texto, fijada: !!t.fijada, hecha: !!t.hecha,
         en_hoy: !!t.hoy, en_semana: !!t.semana, dias: t.plan || [0,1,2,3,4,5,6], creado: t.creado };
     }
     function aTarea(f, dias) {
-      return { id: f.id, texto: f.titulo, fijada: f.fijada, hecha: f.hecha, hoy: f.en_hoy,
+      return { id: f.id, tipo: f.tipo, categoria: f.categoria, limite: f.fecha_limite, texto: f.titulo, fijada: f.fijada, hecha: f.hecha, hoy: f.en_hoy,
         semana: f.en_semana, plan: f.dias, creado: f.creado, dias: dias };
     }
     function revisar(r) { if (r.error) throw r.error; return r.data; }
@@ -453,7 +490,7 @@ dialog button { border:1px solid var(--borde); background:var(--superficie); col
         // 2. Bajar lo que hay en la nube
         const antesDeBajar = JSON.stringify(tareas);
         const desde = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
-        const filas = revisar(await nube.from("elementos").select("*").eq("tipo", "tarea").is("borrado", null).order("creado"));
+        const filas = revisar(await nube.from("elementos").select("*").is("borrado", null).order("creado"));
         const hechos = revisar(await nube.from("cumplimientos").select("elemento_id,fecha").eq("estado", "completo").gte("fecha", desde).order("fecha"));
         // si mientras tanto tocaste algo, se aplica en la próxima vuelta
         if (JSON.stringify(tareas) !== antesDeBajar || editando || borrando || document.getElementById("dias").open) return;
@@ -494,6 +531,116 @@ dialog button { border:1px solid var(--borde); background:var(--superficie); col
     if (matchMedia("(pointer: coarse)").matches)
       document.querySelectorAll(".destino").forEach(c => c.addEventListener("click", () =>
         document.querySelector('.item[data-vista="' + c.dataset.destino + '"]').click()));
+  })();
+</script>
+<script>
+  // ---- HÁBITOS Y OBLIGACIONES ----
+  (function () {
+    const $ = id => document.getElementById(id);
+    const NOMBRES = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+    const casillas = [...document.querySelectorAll("#h-dias input")];
+    let enEdicion = null, porBorrar = null;
+
+    function crear(etiqueta, texto, clase) {
+      const el = document.createElement(etiqueta);
+      el.textContent = texto || ""; if (clase) el.className = clase;
+      return el;
+    }
+    function boton(texto, accion) {
+      const b = crear("button", texto); b.type = "button"; b.onclick = accion; return b;
+    }
+    function borrarBotones(x) {
+      if (porBorrar !== x.id) return [boton("Borrar", () => { porBorrar = x.id; dibujar(); })];
+      return [crear("strong", "¿Borrar?"),
+        boton("Sí", () => { tareas = tareas.filter(t => t.id !== x.id); porBorrar = null; guardar(); }),
+        boton("No", () => { porBorrar = null; dibujar(); })];
+    }
+    function fila(x, conBorrar) {
+      const li = crear("li"), texto = crear("span", x.texto, "texto" + (estaHecha(x) ? " hecha" : ""));
+      const limite = x.limite ? " · vence " + x.limite.split("-").reverse().join("/") : "";
+      texto.append(crear("small", " " + (x.categoria || "") + limite, "vacio"));
+      li.append(texto);
+      if (x.tipo === "habito") {
+        const plan = diasElegidos(x);
+        const hechos = diasDeLaSemana(x).filter(d => plan.includes(posicion(new Date(d + "T12:00")))).length;
+        li.append(crear("strong", hechos + "/" + plan.length),
+          crear("small", plan.length === 7 ? "Lun a Dom" : plan.map(i => NOMBRES[i]).join(", ")));
+      }
+      if (conBorrar) {
+        if (x.tipo === "habito") li.append(boton("Editar", () => {
+          enEdicion = x.id;
+          $("h-nombre").value = x.texto; $("h-cat").value = x.categoria;
+          casillas.forEach((c, i) => c.checked = diasElegidos(x).includes(i));
+          $("h-guardar").textContent = "Guardar cambios"; $("h-nombre").focus();
+        }));
+        li.append(...borrarBotones(x));
+      }
+      // la casilla solo aparece si hoy corresponde
+      if (x.tipo !== "habito" || diasElegidos(x).includes(posicion(new Date()))) {
+        const c = document.createElement("input");
+        c.type = "checkbox"; c.checked = estaHecha(x); c.setAttribute("aria-label", "Hecho: " + x.texto);
+        c.onchange = () => { marcar(x, c.checked); guardar(); };
+        li.append(c);
+      }
+      return li;
+    }
+    function llenar(id, lista, conBorrar, vacio) {
+      const ul = $(id); ul.textContent = "";
+      lista.forEach(x => ul.append(fila(x, conBorrar)));
+      if (!lista.length) ul.append(crear("li", vacio, "vacio"));
+    }
+    function dibujarTodo() {
+      const habitos = tareas.filter(t => t.tipo === "habito");
+      llenar("h-lista", habitos, true, "Todavía no hay hábitos.");
+      llenar("h-hoy", habitos.filter(h => diasElegidos(h).includes(posicion(new Date()))), false, "No hay hábitos para hoy.");
+      llenar("o-lista", tareas.filter(t => t.tipo === "obligacion").sort((a, b) =>
+        (a.limite || "9999").localeCompare(b.limite || "9999")), true, "No hay obligaciones.");
+    }
+    const dibujarAnterior = dibujar;
+    dibujar = function () { dibujarAnterior(); dibujarTodo(); };
+
+    $("h-form").onsubmit = function (e) {
+      e.preventDefault();
+      const nombre = mayusculas($("h-nombre").value);
+      const plan = casillas.map((c, i) => c.checked ? i : -1).filter(i => i >= 0);
+      if (!nombre || !plan.length) { $("h-aviso").textContent = "Escribí un nombre y elegí al menos un día."; return; }
+      let h = tareas.find(t => t.id === enEdicion);
+      if (!h) { h = { id: crypto.randomUUID(), tipo: "habito", fijada: true, hecha: false, dias: [] }; tareas.push(h); }
+      Object.assign(h, { texto: nombre, categoria: $("h-cat").value, plan: plan });
+      enEdicion = null; e.target.reset(); $("h-guardar").textContent = "Agregar hábito"; $("h-aviso").textContent = "";
+      guardar();
+    };
+    $("o-form").onsubmit = function (e) {
+      e.preventDefault();
+      const nombre = mayusculas($("o-nombre").value);
+      if (!nombre) return;
+      tareas.push({ id: crypto.randomUUID(), tipo: "obligacion", texto: nombre, categoria: $("o-cat").value,
+        limite: $("o-fecha").value || null, fijada: false, hecha: false, dias: [] });
+      e.target.reset(); guardar();
+    };
+
+    // Respaldo: descarga todo lo guardado en la nube, con el historial completo
+    $("exportar").onclick = async function () {
+      const info = $("sync");
+      try {
+        async function todo(tabla) {
+          let filas = [];
+          for (let desde = 0; ; desde += 1000) {
+            const r = await window.nube.from(tabla).select("*").order("id").range(desde, desde + 999);
+            if (r.error) throw r.error;
+            filas = filas.concat(r.data);
+            if (r.data.length < 1000) return filas;
+          }
+        }
+        const datos = { fecha: new Date().toISOString(), elementos: await todo("elementos"), cumplimientos: await todo("cumplimientos") };
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" }));
+        a.download = "respaldo-" + fecha(new Date()) + ".json";
+        a.click();
+        info.textContent = "Respaldo descargado";
+      } catch (e) { info.textContent = "No se pudo exportar: " + e.message; }
+    };
+    dibujar();
   })();
 </script>
 </body>
